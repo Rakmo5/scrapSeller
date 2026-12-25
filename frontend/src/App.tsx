@@ -4,15 +4,17 @@ import {
   Clock,
   Compass,
   Copy,
+  Cpu,
   Download,
   FileCode2,
   FileText,
   FolderGit2,
   KeyRound,
+  Layers,
   Loader2,
   ShieldCheck,
   Sparkles,
-  Wrench,
+  Target,
 } from 'lucide-react';
 import {
   fetchJobStatus,
@@ -23,6 +25,8 @@ import {
   type JobStatus,
   type ProviderMeta,
 } from './api';
+import { ForgeScene3D } from './components/ForgeScene3D';
+import { TiltCard3D } from './components/TiltCard3D';
 
 const PRESET_PROMPTS = [
   'Extract the OCR module and its PDF/image helpers',
@@ -54,6 +58,7 @@ export default function App() {
   const [modulePrompt, setModulePrompt] = useState('');
   const [outputFolderName, setOutputFolderName] = useState('');
   const [byok, setByok] = useState<BYOKConfig>(INITIAL_BYOK);
+  const [heroVisualMode, setHeroVisualMode] = useState<'webgl' | 'nano'>('webgl');
 
   const [job, setJob] = useState<JobStatus | null>(null);
   const [liveElapsed, setLiveElapsed] = useState<number>(0);
@@ -64,9 +69,7 @@ export default function App() {
 
   useEffect(() => {
     fetchProviders()
-      .then((list) => {
-        setProviders(list);
-      })
+      .then((list) => setProviders(list))
       .catch(() => {});
   }, []);
 
@@ -75,7 +78,7 @@ export default function App() {
     [providers, byok.provider],
   );
 
-  // Poll running jobs quickly (600ms) for live progress bar + ETA updates
+  // Poll running jobs every 600ms for live progress bar & ETA updates
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return;
     const poll = setInterval(async () => {
@@ -87,13 +90,13 @@ export default function App() {
           setSelectedFile('README.md');
         }
       } catch {
-        // keep polling transiently
+        // transient poll retry
       }
     }, 600);
     return () => clearInterval(poll);
   }, [job]);
 
-  // Smooth 1-second local elapsed counter while job runs
+  // Smooth 1s elapsed counter while running
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return;
     const ticker = setInterval(() => {
@@ -138,10 +141,7 @@ export default function App() {
 
   const allPreviewFiles = useMemo(() => {
     if (!job?.result) return [];
-    return [
-      { path: 'README.md', content: job.result.readme_md },
-      ...job.result.files,
-    ];
+    return [{ path: 'README.md', content: job.result.readme_md }, ...job.result.files];
   }, [job]);
 
   const activeFileObj =
@@ -158,6 +158,8 @@ export default function App() {
     activeProviderMeta ? activeProviderMeta.fields.includes(field) : field === 'api_key' || field === 'model';
 
   const isRunning = job?.status === 'queued' || job?.status === 'running';
+  const hasSource = sourceType === 'pasted' ? Boolean(pastedContent.trim()) : Boolean(sourceLocation.trim());
+  const hasTarget = Boolean(targetRepo.trim());
   const estTotal = job?.estimated_total_seconds ?? null;
   const remainingEst =
     estTotal != null && isRunning ? Math.max(0, estTotal - liveElapsed) : job?.remaining_seconds_estimate ?? null;
@@ -166,22 +168,95 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-badge">
-            <Wrench size={18} />
-          </div>
+          <img src="/assets/module-core.png" alt="scrapSellerAI 3D Core" className="brand-cube-img" />
           <div>
             <h1>scrapSellerAI</h1>
-            <p>Extract, isolate, and target-adapt reusable modules from any repository</p>
+            <p>3D Spatial Code Extraction &amp; Target-Adaptation Studio</p>
           </div>
         </div>
-        <div className="pill">
-          <ShieldCheck size={14} color="#22c55e" />
-          BYOK in-memory only · never persisted
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {hasTarget && (
+            <div className="pill" style={{ borderColor: 'rgba(245, 158, 11, 0.45)', color: '#fcd34d' }}>
+              <Target size={13} /> Target Adaptation Active
+            </div>
+          )}
+          <div className="pill">
+            <ShieldCheck size={14} color="#22c55e" />
+            BYOK in-memory only · never persisted
+          </div>
         </div>
       </header>
 
+      {/* Top Interactive 3D Forge Stage */}
+      <section className="hero-stage">
+        <div className="hero-frame">
+          <div className="hero-copy">
+            <span className="hero-kicker">
+              <Layers size={12} /> Modular Code Forge
+            </span>
+            <div>
+              <h2>Turn any repository into clean, plug-and-play modules.</h2>
+              <p style={{ marginTop: 6 }}>
+                Point to a source repo, optionally attach your target repo, and describe the module you need. The agent traces dependencies, estimates time on step 1, customizes integration, and spots other reusable modules on the fly.
+              </p>
+            </div>
+            <div className="pipeline-rail">
+              <span className={`rail-node ${hasSource ? 'lit' : ''}`}>
+                <FolderGit2 size={13} color="#38bdf8" /> 1. Source Repo
+              </span>
+              <span className={`rail-node ${hasTarget ? 'lit' : ''}`}>
+                <Target size={13} color="#f59e0b" /> 2. Target {hasTarget ? '(Linked)' : '(Optional)'}
+              </span>
+              <span className={`rail-node ${byok.api_key || byok.aws_access_key_id || byok.provider === 'ollama' ? 'lit' : ''}`}>
+                <Cpu size={13} color="#818cf8" /> 3. BYOK Core
+              </span>
+              <span className={`rail-node ${job?.status === 'completed' ? 'lit' : ''}`}>
+                <CheckCircle2 size={13} color="#22c55e" /> 4. Isolated Module
+              </span>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="hero-mode-toggle">
+              <button
+                type="button"
+                className={`hero-mode-btn ${heroVisualMode === 'webgl' ? 'active' : ''}`}
+                onClick={() => setHeroVisualMode('webgl')}
+              >
+                3D Live Reactor
+              </button>
+              <button
+                type="button"
+                className={`hero-mode-btn ${heroVisualMode === 'nano' ? 'active' : ''}`}
+                onClick={() => setHeroVisualMode('nano')}
+              >
+                Nano 3D Concept
+              </button>
+            </div>
+
+            {heroVisualMode === 'webgl' ? (
+              <ForgeScene3D
+                status={job?.status ?? 'idle'}
+                progressPct={job?.progress_pct ?? 0}
+                hasSource={hasSource}
+                hasTarget={hasTarget}
+                outputFileCount={job?.result?.files.length ?? 0}
+              />
+            ) : (
+              <img src="/assets/hero-forge.png" alt="Nano Banana 3D Isometric Forge" className="nano-hero-img" />
+            )}
+
+            <div className="forge-legend">
+              <span>Source Sphere</span>
+              <span>Drag to Orbit 3D</span>
+              <span>Extracted Module</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <main className="workspace">
-        {/* LEFT: Configuration & BYOK Form */}
+        {/* LEFT: Extraction Console */}
         <section className="panel">
           <div>
             <h2 className="section-title">1. Source Code</h2>
@@ -408,19 +483,19 @@ export default function App() {
               disabled={submitting || isRunning || !modulePrompt.trim()}
             >
               {submitting || isRunning ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
-              {isRunning ? 'Extracting...' : 'Extract Module'}
+              {isRunning ? 'Forging Module...' : 'Extract Module'}
             </button>
           </div>
         </section>
 
-        {/* RIGHT: Live Progress Bar + ETA + Module Explorer + On-the-Fly Suggestions */}
+        {/* RIGHT: Live 3D Output Explorer + Progress + On-the-Fly Suggestions */}
         <section className="panel">
           {!job && (
-            <div style={{ margin: 'auto', textAlign: 'center', maxWidth: 460, padding: '48px 16px' }}>
-              <FolderGit2 size={42} color="#38bdf8" style={{ marginBottom: 12 }} />
-              <h3 style={{ margin: '0 0 8px 0' }}>Ready to Scrap &amp; Isolate</h3>
+            <div className="idle-3d-showcase">
+              <img src="/assets/module-core.png" alt="3D Module Core" className="idle-cube-float" />
+              <h3 style={{ margin: 0, fontSize: 18 }}>Awaiting Extraction Blueprint</h3>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
-                Enter a source GitHub repo, optionally specify your target repo, describe the module you want, and provide your own API key. Step 1 immediately estimates the time required and tracks live progress while extracting the module and spotting others on the fly.
+                Watch the 3D Forge above react live as the agent scans your source repository, calculates step-1 time estimates, synthesizes an isolated module + tailored README, and recommends other modules on the fly.
               </p>
             </div>
           )}
@@ -430,7 +505,7 @@ export default function App() {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div>
                   <h2 className="section-title" style={{ marginBottom: 2 }}>
-                    Agent Run · {job.job_id}
+                    Forge Run · {job.job_id}
                   </h2>
                   <div style={{ fontSize: 13, color: 'var(--muted)' }}>
                     Status: <strong style={{ color: 'var(--text)' }}>{job.status}</strong>
@@ -447,7 +522,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* Live Progress Bar & Estimated Time Banner */}
               <div className="progress-card" aria-live="polite">
                 <div className="progress-meta">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
@@ -499,12 +573,14 @@ export default function App() {
 
               {job.result && (
                 <>
-                  <div className="alert">
-                    <strong>{job.result.module_name}</strong> — {job.result.summary}
-                    <div style={{ marginTop: 6, color: 'var(--muted)' }}>
-                      Source files traced: {job.result.source_files_used.join(', ')}
+                  <TiltCard3D maxTilt={3}>
+                    <div className="alert" style={{ borderColor: 'var(--border-glow)' }}>
+                      <strong>{job.result.module_name}</strong> — {job.result.summary}
+                      <div style={{ marginTop: 6, color: 'var(--muted)' }}>
+                        Source files traced: {job.result.source_files_used.join(', ')}
+                      </div>
                     </div>
-                  </div>
+                  </TiltCard3D>
 
                   <div className="explorer">
                     <div className="file-tree">
@@ -543,11 +619,12 @@ export default function App() {
                           ? 'Recommended Modules for Your Target Repo'
                           : 'You Can Also Scrape These Modules'}
                       </h2>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div className="suggestions-grid">
                         {job.result.suggested_modules.map((m) => (
-                          <div key={m.name} className="vault-card">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                              <strong style={{ fontSize: 13 }}>{m.name}</strong>
+                          <TiltCard3D key={m.name} maxTilt={6} className="suggestion-card-3d">
+                            <div className="suggestion-head">
+                              <img src="/assets/module-core.png" alt="" className="suggestion-thumb" />
+                              <strong style={{ fontSize: 13, flex: 1 }}>{m.name}</strong>
                               <button
                                 type="button"
                                 className="chip"
@@ -556,16 +633,12 @@ export default function App() {
                                 Scrape This
                               </button>
                             </div>
-                            <p style={{ margin: '0 0 4px 0', fontSize: 12, color: 'var(--muted)' }}>{m.description}</p>
-                            {m.reason && (
-                              <div style={{ fontSize: 11, color: 'var(--accent)' }}>{m.reason}</div>
-                            )}
+                            <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>{m.description}</p>
+                            {m.reason && <div style={{ fontSize: 11, color: 'var(--accent)' }}>{m.reason}</div>}
                             {m.files.length > 0 && (
-                              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-                                Files: {m.files.join(', ')}
-                              </div>
+                              <div style={{ fontSize: 11, color: 'var(--muted)' }}>Files: {m.files.join(', ')}</div>
                             )}
-                          </div>
+                          </TiltCard3D>
                         ))}
                       </div>
                     </div>
