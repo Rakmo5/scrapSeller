@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#090d1a"/>
+    </radialGradient>
+    <radialGradient id="redSuit" cx="42%" cy="35%" r="68%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="65%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </radialGradient>
+    <linearGradient id="blueSuit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e40af"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="36" fill="url(#bg)"/>
+  <!-- Eldritch portal ring accent -->
+  <circle cx="128" cy="126" r="108" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="12 7" opacity="0.72"/>
+  <!-- Shoulders & Suit -->
+  <path d="M26 256 C34 198 72 178 128 178 C184 178 222 198 230 256 Z" fill="url(#blueSuit)"/>
+  <path d="M68 182 C88 176 168 176 188 182 L170 256 L86 256 Z" fill="url(#redSuit)"/>
+  <!-- Neck & Mask Head -->
+  <rect x="108" y="148" width="40" height="40" rx="14" fill="url(#redSuit)"/>
+  <ellipse cx="128" cy="108" rx="54" ry="64" fill="url(#redSuit)" stroke="#450a0a" stroke-width="2.5"/>
+  <!-- Web Pattern Lines -->
+  <g stroke="#18181b" stroke-width="2.1" fill="none" opacity="0.82">
+    <path d="M128 44 L128 172"/>
+    <path d="M128 106 L78 68"/>
+    <path d="M128 106 L178 68"/>
+    <path d="M128 106 L74 114"/>
+    <path d="M128 106 L182 114"/>
+    <path d="M128 106 L86 154"/>
+    <path d="M128 106 L170 154"/>
+    <circle cx="128" cy="106" r="22"/>
+    <circle cx="128" cy="106" r="42"/>
+  </g>
+  <!-- Iconic Expressive White Spider Lenses -->
+  <path d="M84 96 C95 82 114 90 119 108 C108 118 89 114 84 96 Z" fill="#f8fafc" stroke="#09090b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M172 96 C161 82 142 90 137 108 C148 118 167 114 172 96 Z" fill="#f8fafc" stroke="#09090b" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Chest Spider Emblem Silhouette -->
+  <ellipse cx="128" cy="218" rx="9" ry="13" fill="#09090b"/>
+  <path d="M128 214 L108 202 M128 218 L106 218 M128 222 L110 236 M128 214 L148 202 M128 218 L150 218 M128 222 L146 236" stroke="#09090b" stroke-width="3" stroke-linecap="round"/>
+</svg>

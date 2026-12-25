@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bgS" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#2e1065"/>
+      <stop offset="100%" stop-color="#090d1a"/>
+    </radialGradient>
+    <linearGradient id="cloak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="70%" stop-color="#991b1b"/>
+      <stop offset="100%" stop-color="#450a0a"/>
+    </linearGradient>
+    <linearGradient id="tunic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="36" fill="url(#bgS)"/>
+  <!-- Sanctum Vishanti Ring Behind Head -->
+  <circle cx="128" cy="112" r="92" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.6"/>
+  <rect x="64" y="48" width="128" height="128" transform="rotate(45 128 112)" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.45"/>
+  <!-- High Upturned Cloak of Levitation Collar -->
+  <path d="M44 134 C54 114 78 134 94 176 L162 176 C178 134 202 114 212 134 C218 168 206 226 196 256 L60 256 C50 226 38 168 44 134 Z" fill="url(#cloak)" stroke="#f59e0b" stroke-width="3.5"/>
+  <!-- Sorcerer Indigo Tunic -->
+  <path d="M76 178 L180 178 L194 256 L62 256 Z" fill="url(#tunic)"/>
+  <path d="M90 178 L142 256 L112 256 L78 190 Z" fill="#172554"/>
+  <!-- Golden Eye of Agamotto Medallion -->
+  <circle cx="128" cy="212" r="18" fill="#d97706" stroke="#fde68a" stroke-width="3"/>
+  <ellipse cx="128" cy="212" rx="10" ry="6.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
+  <!-- Face & Neck -->
+  <rect x="110" y="142" width="36" height="40" rx="12" fill="#eab898"/>
+  <path d="M84 96 C84 62 172 62 172 96 C172 134 152 158 128 160 C104 158 84 134 84 96 Z" fill="#f0c3a4"/>
+  <!-- Swept Hair + Iconic Silver Temple Streaks -->
+  <path d="M82 94 C78 54 112 40 132 42 C158 44 178 60 174 96 C166 74 148 64 128 66 C106 66 90 76 82 94 Z" fill="#1c1917"/>
+  <path d="M81 94 C79 74 86 64 96 66 C90 76 86 86 84 98 Z" fill="#e2e8f0"/>
+  <path d="M175 94 C177 74 170 64 160 66 C166 76 170 86 172 98 Z" fill="#e2e8f0"/>
+  <!-- Eyes, Arched Brows, Nose & Neat Goatee -->
+  <path d="M98 95 Q108 90 116 95" stroke="#1c1917" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <path d="M140 95 Q150 90 158 95" stroke="#1c1917" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <circle cx="108" cy="104" r="4.5" fill="#1e293b"/>
+  <circle cx="148" cy="104" r="4.5" fill="#1e293b"/>
+  <path d="M128 102 L126 122 L132 124" stroke="#c78d6e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- Mustache & Pointed Goatee -->
+  <path d="M114 132 Q128 126 142 132" stroke="#1c1917" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+  <path d="M116 142 Q128 164 140 142 L128 164 Z" fill="#1c1917"/>
+  <!-- Golden Eldritch Mandala Accent -->
+  <circle cx="204" cy="196" r="24" fill="none" stroke="#fb923c" stroke-width="3"/>
+  <rect x="187" y="179" width="34" height="34" transform="rotate(45 204 196)" fill="none" stroke="#fde047" stroke-width="2"/>
+</svg>

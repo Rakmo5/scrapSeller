@@ -120,15 +120,15 @@ export default function App() {
 
   const handleProceedToByok = () => {
     if (sourceType !== 'pasted' && !sourceLocation.trim()) {
-      setError('Tell the wizard where your source code lives (GitHub URL or local path).');
+      setError('Tell Doctor Strange which repository or local folder holds the code!');
       return;
     }
     if (sourceType === 'pasted' && !pastedContent.trim()) {
-      setError('Paste at least one source code snippet for the wizard.');
+      setError('Paste at least one source code snippet for Doctor Strange.');
       return;
     }
     if (!modulePrompt.trim() || modulePrompt.trim().length < 3) {
-      setError('Describe which module you wish to extract.');
+      setError('Describe which module you want Strange to pull out.');
       return;
     }
     setError(null);
@@ -155,7 +155,7 @@ export default function App() {
       setJob(started);
       setStage('casting');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start extraction');
+      setError(err instanceof Error ? err.message : 'Failed to cast extraction spell');
     } finally {
       setSubmitting(false);
     }
@@ -186,7 +186,7 @@ export default function App() {
 
   return (
     <div className="story-shell">
-      {/* Interactive 3D Wizard Tower & Grand Hall World */}
+      {/* Interactive 3D Sanctum Sanctorum, Spider-Man & Doctor Strange World */}
       <WizardWorld3D
         stage={stage}
         progressPct={job?.progress_pct ?? 0}
@@ -196,22 +196,22 @@ export default function App() {
       {/* Top Navigation HUD */}
       <header className="hud-topbar">
         <div className="brand">
-          <img src="/assets/module-core.png" alt="scrapSellerAI Core" className="brand-cube-img" />
+          <img src="/assets/strange-avatar.svg" alt="Doctor Strange Sanctum Forge" className="brand-cube-img" />
           <div>
             <h1>scrapSellerAI</h1>
-            <p>Interactive 3D Wizard Code Forge</p>
+            <p>177A Bleecker St · Multiverse Module Forge</p>
           </div>
         </div>
 
         <nav className="hud-breadcrumbs" aria-label="Story stages">
           <button type="button" className={`crumb ${stage === 'exterior' ? 'active' : ''}`} onClick={() => setStage('exterior')}>
-            1. Door
+            1. Sanctum Door
           </button>
           <button type="button" className={`crumb ${stage === 'hall_request' ? 'active' : ''}`} onClick={() => setStage('hall_request')}>
             2. Request
           </button>
           <button type="button" className={`crumb ${stage === 'hall_byok' ? 'active' : ''}`} onClick={() => setStage('hall_byok')}>
-            3. BYOK
+            3. Relic Key
           </button>
           <button
             type="button"
@@ -219,7 +219,7 @@ export default function App() {
             disabled={!job}
             onClick={() => job && setStage('casting')}
           >
-            4. Orb
+            4. Runes
           </button>
           <button
             type="button"
@@ -227,52 +227,56 @@ export default function App() {
             disabled={!job?.result}
             onClick={() => job?.result && setStage('complete')}
           >
-            5. Module
+            5. Artifact
           </button>
         </nav>
 
         <div className="pill">
           <ShieldCheck size={14} color="#22c55e" />
-          BYOK stays in memory · never written down
+          BYOK stays in memory · never inscribed
         </div>
       </header>
 
       {/* Story Stage Overlays */}
       <main className="stage-overlay">
-        {/* STAGE 1: Outside the Wizard's House */}
+        {/* STAGE 1: Outside the Sanctum Sanctorum */}
         {stage === 'exterior' && (
           <div className="exterior-hud">
-            <h2>The Cottage of the scrapSeller Wizard</h2>
-            <p>
-              Our techy traveler stands before the arcane doorway. Click the glowing{' '}
-              <strong style={{ color: '#fde68a' }}>scrapSeller Wizard</strong> door in the 3D scene—or step inside below—to enter his hall.
-            </p>
+            <div className="comic-header" style={{ width: '100%' }}>
+              <img src="/assets/spiderman-avatar.svg" alt="Spider-Man" className="comic-avatar" style={{ borderColor: '#ef4444' }} />
+              <div style={{ textAlign: 'left' }}>
+                <div className="comic-speaker" style={{ color: '#f87171' }}>Spider-Man (Peter)</div>
+                <p className="comic-quote" style={{ fontSize: 13.5 }}>
+                  &ldquo;177A Bleecker Street! Okay, Strange — sorry to drop by unannounced, I just need one clean module out of a giant codebase without breaking my repo!&rdquo;
+                </p>
+              </div>
+            </div>
             <button type="button" className="btn btn-amber" onClick={handleEnterHouse}>
-              <DoorOpen size={16} /> Click Door / Enter Wizard&apos;s Hall
+              <DoorOpen size={16} /> Click 177A Doors / Knock to Enter Sanctum
             </button>
           </div>
         )}
 
-        {/* STAGE 2: Inside Hall — Wizard asks "What brings thee here?" + Techy Avatar Input Popup */}
+        {/* STAGE 2: Inside Sanctum Rotunda — Doctor Strange + Spider-Man Request Popup */}
         {stage === 'hall_request' && (
           <div className="comic-stage">
             <div className="comic-bubble wizard">
-              <img src="/assets/wizard-avatar.png" alt="scrapSeller Wizard" className="comic-avatar" />
+              <img src="/assets/strange-avatar.svg" alt="Doctor Strange" className="comic-avatar" />
               <div>
-                <div className="comic-speaker">scrapSeller Wizard</div>
+                <div className="comic-speaker">Doctor Strange</div>
                 <p className="comic-quote">
-                  &ldquo;Welcome to my hall, traveler! What brings thee here today — which repo shall I inspect, and what module dost thou wish me to forge?&rdquo;
+                  &ldquo;Parker… you&apos;re tracking winter slush onto the Sanctum rug. Let me guess—you want me to bend reality and isolate a single clean module? Specify the Source, optional Target reality, and what you need.&rdquo;
                 </p>
               </div>
             </div>
 
             <div className="comic-bubble human">
               <div className="comic-header">
-                <img src="/assets/techy-avatar.png" alt="Techy Developer" className="comic-avatar" />
+                <img src="/assets/spiderman-avatar.svg" alt="Spider-Man" className="comic-avatar" />
                 <div>
-                  <div className="comic-speaker">You (Techy Traveler)</div>
-                  <p className="comic-quote" style={{ fontSize: 13, color: 'var(--muted)' }}>
-                    Specify your source repo, optional target repo for customization, and the module you want.
+                  <div className="comic-speaker">Spider-Man (Your Spec)</div>
+                  <p className="comic-quote" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                    &ldquo;Wait—don&apos;t change the whole spell mid-cast this time! Here&apos;s what I want extracted:&rdquo;
                   </p>
                 </div>
               </div>
@@ -327,7 +331,7 @@ export default function App() {
                 <div className="field">
                   <label>
                     <span>Target Repository (Optional)</span>
-                    <span>Tailors integration</span>
+                    <span>Tailors fit</span>
                   </label>
                   <input
                     className="input"
@@ -350,7 +354,7 @@ export default function App() {
               </div>
 
               <div className="field">
-                <label>What module do you want from this project?</label>
+                <label>What module should Strange extract from this project?</label>
                 <textarea
                   className="textarea"
                   value={modulePrompt}
@@ -373,33 +377,33 @@ export default function App() {
                   <ArrowLeft size={14} /> Step Outside
                 </button>
                 <button type="button" className="btn btn-primary" onClick={handleProceedToByok}>
-                  Next: Choose LLM Key <ArrowRight size={14} />
+                  Next: Hand Over LLM Key <ArrowRight size={14} />
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* STAGE 3: Wizard asks for BYOK ("Fine, as thou wishest, but specify thy LLM...") */}
+        {/* STAGE 3: Doctor Strange asks for BYOK */}
         {stage === 'hall_byok' && (
           <div className="comic-stage">
             <div className="comic-bubble wizard">
-              <img src="/assets/wizard-avatar.png" alt="scrapSeller Wizard" className="comic-avatar" />
+              <img src="/assets/strange-avatar.svg" alt="Doctor Strange" className="comic-avatar" />
               <div>
-                <div className="comic-speaker">scrapSeller Wizard</div>
+                <div className="comic-speaker">Doctor Strange</div>
                 <p className="comic-quote">
-                  &ldquo;Fine — as thou wishest! Yet thou must specify thy LLM spirit and bring thine own key. Don&apos;t worry, I won&apos;t write them down.&rdquo;
+                  &ldquo;Fine—as you wish. Bending code across branches drains cosmic energy, so bring your own LLM relic key. Don&apos;t worry, I won&apos;t write it down in the Book of Vishanti.&rdquo;
                 </p>
               </div>
             </div>
 
             <div className="comic-bubble human">
               <div className="comic-header">
-                <img src="/assets/techy-avatar.png" alt="Techy Developer" className="comic-avatar" />
+                <img src="/assets/spiderman-avatar.svg" alt="Spider-Man" className="comic-avatar" />
                 <div>
-                  <div className="comic-speaker">Your LLM &amp; API Key (BYOK)</div>
-                  <p className="comic-quote" style={{ fontSize: 13, color: 'var(--muted)' }}>
-                    Choose your provider, model/deployment, and key. Credentials live only for this spell.
+                  <div className="comic-speaker">Spider-Man · BYOK LLM Config</div>
+                  <p className="comic-quote" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                    &ldquo;Got it, sir! Choose your model &amp; paste your key—kept strictly in memory:&rdquo;
                   </p>
                 </div>
               </div>
@@ -525,14 +529,14 @@ export default function App() {
                 </button>
                 <button type="button" className="btn btn-amber" onClick={handleCastSpell} disabled={submitting}>
                   {submitting ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
-                  Gaze Into Orb &amp; Extract
+                  Cast Eldritch Spell &amp; Extract
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* STAGE 4: Wizard gazes into Scrying Orb — Clean, simple progress bar & ETA (no comic framing) */}
+        {/* STAGE 4: Clean, concise live progress bar + Step-1 ETA (no comic framing to save tokens) */}
         {stage === 'casting' && job && (
           <div className="orb-progress-panel" aria-live="polite">
             <div className="progress-meta">
@@ -592,23 +596,23 @@ export default function App() {
           </div>
         )}
 
-        {/* STAGE 5: Complete — "Here is thy wish" + Download/Export + On-the-Fly Suggestions */}
+        {/* STAGE 5: Complete — Strange delivers forged artifact + On-the-Fly Suggestions */}
         {stage === 'complete' && job?.result && (
           <div className="gallery-reveal">
             <div className="comic-bubble wizard" style={{ maxWidth: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <img src="/assets/wizard-avatar.png" alt="scrapSeller Wizard" className="comic-avatar" />
+                <img src="/assets/strange-avatar.svg" alt="Doctor Strange" className="comic-avatar" />
                 <div>
-                  <div className="comic-speaker">scrapSeller Wizard</div>
+                  <div className="comic-speaker">Doctor Strange</div>
                   <p className="comic-quote">
-                    &ldquo;Here is thy wish: <strong>{job.result.module_name}</strong>! {job.result.summary}&rdquo;
+                    &ldquo;Done, Parker. Here is your decoupled artifact: <strong>{job.result.module_name}</strong>! {job.result.summary}&rdquo;
                   </p>
                 </div>
               </div>
 
               <div className="btn-row">
                 <button type="button" className="btn" onClick={() => setStage('hall_request')}>
-                  <RotateCcw size={14} /> New Request
+                  <RotateCcw size={14} /> New Spell Request
                 </button>
                 <a className="btn btn-success" href={getDownloadUrl(job.job_id)} download>
                   <Download size={15} /> Export / Download .zip
@@ -668,8 +672,8 @@ export default function App() {
                   >
                     <Compass size={14} />
                     {job.result.suggestion_mode === 'target_fit'
-                      ? 'Wizard also spotted modules that fit thy target repo:'
-                      : 'You can also scrape these modules from the source repo:'}
+                      ? 'While scanning the timeline, Strange also spotted modules fitting your target repo:'
+                      : 'While scanning the timeline, Strange also spotted modules you can scrape:'}
                   </div>
                   <div className="suggestions-grid">
                     {job.result.suggested_modules.map((m) => (
