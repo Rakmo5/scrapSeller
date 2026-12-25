@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Clock,
   Compass,
   Copy,
-  Cpu,
+  DoorOpen,
   Download,
   FileCode2,
   FileText,
-  FolderGit2,
-  KeyRound,
-  Layers,
   Loader2,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
-  Target,
 } from 'lucide-react';
 import {
   fetchJobStatus,
@@ -25,8 +24,8 @@ import {
   type JobStatus,
   type ProviderMeta,
 } from './api';
-import { ForgeScene3D } from './components/ForgeScene3D';
 import { TiltCard3D } from './components/TiltCard3D';
+import { WizardWorld3D, type WizardStage } from './components/WizardWorld3D';
 
 const PRESET_PROMPTS = [
   'Extract the OCR module and its PDF/image helpers',
@@ -49,6 +48,7 @@ const INITIAL_BYOK: BYOKConfig = {
 };
 
 export default function App() {
+  const [stage, setStage] = useState<WizardStage>('exterior');
   const [providers, setProviders] = useState<ProviderMeta[]>([]);
   const [sourceType, setSourceType] = useState<'github' | 'local' | 'pasted'>('github');
   const [sourceLocation, setSourceLocation] = useState('');
@@ -58,7 +58,6 @@ export default function App() {
   const [modulePrompt, setModulePrompt] = useState('');
   const [outputFolderName, setOutputFolderName] = useState('');
   const [byok, setByok] = useState<BYOKConfig>(INITIAL_BYOK);
-  const [heroVisualMode, setHeroVisualMode] = useState<'webgl' | 'nano'>('webgl');
 
   const [job, setJob] = useState<JobStatus | null>(null);
   const [liveElapsed, setLiveElapsed] = useState<number>(0);
@@ -78,7 +77,7 @@ export default function App() {
     [providers, byok.provider],
   );
 
-  // Poll running jobs every 600ms for live progress bar & ETA updates
+  // Poll running job every 600ms
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return;
     const poll = setInterval(async () => {
@@ -88,6 +87,7 @@ export default function App() {
         setLiveElapsed(Math.round(updated.elapsed_seconds));
         if (updated.status === 'completed' && updated.result) {
           setSelectedFile('README.md');
+          setStage('complete');
         }
       } catch {
         // transient poll retry
@@ -96,7 +96,6 @@ export default function App() {
     return () => clearInterval(poll);
   }, [job]);
 
-  // Smooth 1s elapsed counter while running
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return;
     const ticker = setInterval(() => {
@@ -114,7 +113,29 @@ export default function App() {
     }));
   };
 
-  const handleExtract = async () => {
+  const handleEnterHouse = () => {
+    setError(null);
+    setStage('hall_request');
+  };
+
+  const handleProceedToByok = () => {
+    if (sourceType !== 'pasted' && !sourceLocation.trim()) {
+      setError('Tell the wizard where your source code lives (GitHub URL or local path).');
+      return;
+    }
+    if (sourceType === 'pasted' && !pastedContent.trim()) {
+      setError('Paste at least one source code snippet for the wizard.');
+      return;
+    }
+    if (!modulePrompt.trim() || modulePrompt.trim().length < 3) {
+      setError('Describe which module you wish to extract.');
+      return;
+    }
+    setError(null);
+    setStage('hall_byok');
+  };
+
+  const handleCastSpell = async () => {
     setError(null);
     setSubmitting(true);
     setLiveElapsed(0);
@@ -132,6 +153,7 @@ export default function App() {
         output_folder_name: outputFolderName.trim() || null,
       });
       setJob(started);
+      setStage('casting');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start extraction');
     } finally {
@@ -158,278 +180,304 @@ export default function App() {
     activeProviderMeta ? activeProviderMeta.fields.includes(field) : field === 'api_key' || field === 'model';
 
   const isRunning = job?.status === 'queued' || job?.status === 'running';
-  const hasSource = sourceType === 'pasted' ? Boolean(pastedContent.trim()) : Boolean(sourceLocation.trim());
-  const hasTarget = Boolean(targetRepo.trim());
   const estTotal = job?.estimated_total_seconds ?? null;
   const remainingEst =
     estTotal != null && isRunning ? Math.max(0, estTotal - liveElapsed) : job?.remaining_seconds_estimate ?? null;
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
+    <div className="story-shell">
+      {/* Interactive 3D Wizard Tower & Grand Hall World */}
+      <WizardWorld3D
+        stage={stage}
+        progressPct={job?.progress_pct ?? 0}
+        onDoorClick={handleEnterHouse}
+      />
+
+      {/* Top Navigation HUD */}
+      <header className="hud-topbar">
         <div className="brand">
-          <img src="/assets/module-core.png" alt="scrapSellerAI 3D Core" className="brand-cube-img" />
+          <img src="/assets/module-core.png" alt="scrapSellerAI Core" className="brand-cube-img" />
           <div>
             <h1>scrapSellerAI</h1>
-            <p>3D Spatial Code Extraction &amp; Target-Adaptation Studio</p>
+            <p>Interactive 3D Wizard Code Forge</p>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {hasTarget && (
-            <div className="pill" style={{ borderColor: 'rgba(245, 158, 11, 0.45)', color: '#fcd34d' }}>
-              <Target size={13} /> Target Adaptation Active
-            </div>
-          )}
-          <div className="pill">
-            <ShieldCheck size={14} color="#22c55e" />
-            BYOK in-memory only · never persisted
-          </div>
+
+        <nav className="hud-breadcrumbs" aria-label="Story stages">
+          <button type="button" className={`crumb ${stage === 'exterior' ? 'active' : ''}`} onClick={() => setStage('exterior')}>
+            1. Door
+          </button>
+          <button type="button" className={`crumb ${stage === 'hall_request' ? 'active' : ''}`} onClick={() => setStage('hall_request')}>
+            2. Request
+          </button>
+          <button type="button" className={`crumb ${stage === 'hall_byok' ? 'active' : ''}`} onClick={() => setStage('hall_byok')}>
+            3. BYOK
+          </button>
+          <button
+            type="button"
+            className={`crumb ${stage === 'casting' ? 'active' : ''}`}
+            disabled={!job}
+            onClick={() => job && setStage('casting')}
+          >
+            4. Orb
+          </button>
+          <button
+            type="button"
+            className={`crumb ${stage === 'complete' ? 'active' : ''}`}
+            disabled={!job?.result}
+            onClick={() => job?.result && setStage('complete')}
+          >
+            5. Module
+          </button>
+        </nav>
+
+        <div className="pill">
+          <ShieldCheck size={14} color="#22c55e" />
+          BYOK stays in memory · never written down
         </div>
       </header>
 
-      {/* Top Interactive 3D Forge Stage */}
-      <section className="hero-stage">
-        <div className="hero-frame">
-          <div className="hero-copy">
-            <span className="hero-kicker">
-              <Layers size={12} /> Modular Code Forge
-            </span>
-            <div>
-              <h2>Turn any repository into clean, plug-and-play modules.</h2>
-              <p style={{ marginTop: 6 }}>
-                Point to a source repo, optionally attach your target repo, and describe the module you need. The agent traces dependencies, estimates time on step 1, customizes integration, and spots other reusable modules on the fly.
-              </p>
-            </div>
-            <div className="pipeline-rail">
-              <span className={`rail-node ${hasSource ? 'lit' : ''}`}>
-                <FolderGit2 size={13} color="#38bdf8" /> 1. Source Repo
-              </span>
-              <span className={`rail-node ${hasTarget ? 'lit' : ''}`}>
-                <Target size={13} color="#f59e0b" /> 2. Target {hasTarget ? '(Linked)' : '(Optional)'}
-              </span>
-              <span className={`rail-node ${byok.api_key || byok.aws_access_key_id || byok.provider === 'ollama' ? 'lit' : ''}`}>
-                <Cpu size={13} color="#818cf8" /> 3. BYOK Core
-              </span>
-              <span className={`rail-node ${job?.status === 'completed' ? 'lit' : ''}`}>
-                <CheckCircle2 size={13} color="#22c55e" /> 4. Isolated Module
-              </span>
-            </div>
+      {/* Story Stage Overlays */}
+      <main className="stage-overlay">
+        {/* STAGE 1: Outside the Wizard's House */}
+        {stage === 'exterior' && (
+          <div className="exterior-hud">
+            <h2>The Cottage of the scrapSeller Wizard</h2>
+            <p>
+              Our techy traveler stands before the arcane doorway. Click the glowing{' '}
+              <strong style={{ color: '#fde68a' }}>scrapSeller Wizard</strong> door in the 3D scene—or step inside below—to enter his hall.
+            </p>
+            <button type="button" className="btn btn-amber" onClick={handleEnterHouse}>
+              <DoorOpen size={16} /> Click Door / Enter Wizard&apos;s Hall
+            </button>
           </div>
+        )}
 
-          <div className="hero-visual">
-            <div className="hero-mode-toggle">
-              <button
-                type="button"
-                className={`hero-mode-btn ${heroVisualMode === 'webgl' ? 'active' : ''}`}
-                onClick={() => setHeroVisualMode('webgl')}
-              >
-                3D Live Reactor
-              </button>
-              <button
-                type="button"
-                className={`hero-mode-btn ${heroVisualMode === 'nano' ? 'active' : ''}`}
-                onClick={() => setHeroVisualMode('nano')}
-              >
-                Nano 3D Concept
-              </button>
-            </div>
-
-            {heroVisualMode === 'webgl' ? (
-              <ForgeScene3D
-                status={job?.status ?? 'idle'}
-                progressPct={job?.progress_pct ?? 0}
-                hasSource={hasSource}
-                hasTarget={hasTarget}
-                outputFileCount={job?.result?.files.length ?? 0}
-              />
-            ) : (
-              <img src="/assets/hero-forge.png" alt="Nano Banana 3D Isometric Forge" className="nano-hero-img" />
-            )}
-
-            <div className="forge-legend">
-              <span>Source Sphere</span>
-              <span>Drag to Orbit 3D</span>
-              <span>Extracted Module</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <main className="workspace">
-        {/* LEFT: Extraction Console */}
-        <section className="panel">
-          <div>
-            <h2 className="section-title">1. Source Code</h2>
-            <div className="tabs" style={{ marginBottom: 10 }}>
-              {(['github', 'local', 'pasted'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={`tab-btn ${sourceType === t ? 'active' : ''}`}
-                  onClick={() => setSourceType(t)}
-                >
-                  {t === 'github' ? 'GitHub URL' : t === 'local' ? 'Local Path' : 'Paste Code'}
-                </button>
-              ))}
-            </div>
-
-            {sourceType !== 'pasted' ? (
-              <div className="field">
-                <label>
-                  <span>{sourceType === 'github' ? 'Source GitHub Repository' : 'Local Directory Path'}</span>
-                </label>
-                <input
-                  className="input"
-                  value={sourceLocation}
-                  onChange={(e) => setSourceLocation(e.target.value)}
-                  placeholder={
-                    sourceType === 'github'
-                      ? 'https://github.com/owner/source-repo'
-                      : 'C:\\path\\to\\source-project'
-                  }
-                />
+        {/* STAGE 2: Inside Hall — Wizard asks "What brings thee here?" + Techy Avatar Input Popup */}
+        {stage === 'hall_request' && (
+          <div className="comic-stage">
+            <div className="comic-bubble wizard">
+              <img src="/assets/wizard-avatar.png" alt="scrapSeller Wizard" className="comic-avatar" />
+              <div>
+                <div className="comic-speaker">scrapSeller Wizard</div>
+                <p className="comic-quote">
+                  &ldquo;Welcome to my hall, traveler! What brings thee here today — which repo shall I inspect, and what module dost thou wish me to forge?&rdquo;
+                </p>
               </div>
-            ) : (
-              <div className="field" style={{ gap: 8 }}>
-                <input
-                  className="input"
-                  value={pastedPath}
-                  onChange={(e) => setPastedPath(e.target.value)}
-                  placeholder="app/services/ocr.py"
-                />
+            </div>
+
+            <div className="comic-bubble human">
+              <div className="comic-header">
+                <img src="/assets/techy-avatar.png" alt="Techy Developer" className="comic-avatar" />
+                <div>
+                  <div className="comic-speaker">You (Techy Traveler)</div>
+                  <p className="comic-quote" style={{ fontSize: 13, color: 'var(--muted)' }}>
+                    Specify your source repo, optional target repo for customization, and the module you want.
+                  </p>
+                </div>
+              </div>
+
+              <div className="tabs">
+                {(['github', 'local', 'pasted'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`tab-btn ${sourceType === t ? 'active' : ''}`}
+                    onClick={() => setSourceType(t)}
+                  >
+                    {t === 'github' ? 'GitHub URL' : t === 'local' ? 'Local Path' : 'Paste Code'}
+                  </button>
+                ))}
+              </div>
+
+              {sourceType !== 'pasted' ? (
+                <div className="field">
+                  <label>
+                    <span>{sourceType === 'github' ? 'Source GitHub Repository' : 'Source Local Directory'}</span>
+                  </label>
+                  <input
+                    className="input"
+                    value={sourceLocation}
+                    onChange={(e) => setSourceLocation(e.target.value)}
+                    placeholder={
+                      sourceType === 'github'
+                        ? 'https://github.com/owner/source-repo'
+                        : 'C:\\path\\to\\source-project'
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="field">
+                  <input
+                    className="input"
+                    value={pastedPath}
+                    onChange={(e) => setPastedPath(e.target.value)}
+                    placeholder="app/services/ocr.py"
+                  />
+                  <textarea
+                    className="textarea"
+                    value={pastedContent}
+                    onChange={(e) => setPastedContent(e.target.value)}
+                    placeholder="Paste source file content here..."
+                  />
+                </div>
+              )}
+
+              <div className="grid-2">
+                <div className="field">
+                  <label>
+                    <span>Target Repository (Optional)</span>
+                    <span>Tailors integration</span>
+                  </label>
+                  <input
+                    className="input"
+                    value={targetRepo}
+                    onChange={(e) => setTargetRepo(e.target.value)}
+                    placeholder="https://github.com/owner/target-app"
+                  />
+                </div>
+                <div className="field">
+                  <label>
+                    <span>Output Folder Name (Optional)</span>
+                  </label>
+                  <input
+                    className="input"
+                    value={outputFolderName}
+                    onChange={(e) => setOutputFolderName(e.target.value)}
+                    placeholder="auto-generated"
+                  />
+                </div>
+              </div>
+
+              <div className="field">
+                <label>What module do you want from this project?</label>
                 <textarea
                   className="textarea"
-                  value={pastedContent}
-                  onChange={(e) => setPastedContent(e.target.value)}
-                  placeholder="Paste source file content here..."
+                  value={modulePrompt}
+                  onChange={(e) => setModulePrompt(e.target.value)}
+                  placeholder="e.g., I want the OCR module of this project along with its PDF and image helpers."
                 />
-              </div>
-            )}
-          </div>
-
-          <div className="field">
-            <label>
-              <span>2. Target Repository (Optional)</span>
-              <span>Customizes module + README</span>
-            </label>
-            <input
-              className="input"
-              value={targetRepo}
-              onChange={(e) => setTargetRepo(e.target.value)}
-              placeholder="https://github.com/owner/target-app (or local path)"
-            />
-          </div>
-
-          <div className="field">
-            <label>
-              <span>3. Module Specification (Natural Language)</span>
-            </label>
-            <textarea
-              className="textarea"
-              value={modulePrompt}
-              onChange={(e) => setModulePrompt(e.target.value)}
-              placeholder="e.g., I want the OCR module of this project along with PDF/image handling."
-            />
-            <div className="chips">
-              {PRESET_PROMPTS.map((p) => (
-                <button key={p} type="button" className="chip" onClick={() => setModulePrompt(p)}>
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="field">
-            <label>
-              <span>Output Folder Name (Optional)</span>
-            </label>
-            <input
-              className="input"
-              value={outputFolderName}
-              onChange={(e) => setOutputFolderName(e.target.value)}
-              placeholder="auto-generated (e.g. extracted-ocr-module)"
-            />
-          </div>
-
-          <div>
-            <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <KeyRound size={13} /> 4. Bring Your Own Key (BYOK)
-            </h2>
-            <div className="grid-2" style={{ marginBottom: 8 }}>
-              <div className="field">
-                <label>Provider</label>
-                <select
-                  className="select"
-                  value={byok.provider}
-                  onChange={(e) => handleProviderChange(e.target.value as BYOKConfig['provider'])}
-                >
-                  {(providers.length ? providers : [{ id: 'openai', label: 'OpenAI' } as ProviderMeta]).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
+                <div className="chips">
+                  {PRESET_PROMPTS.map((p) => (
+                    <button key={p} type="button" className="chip" onClick={() => setModulePrompt(p)}>
+                      {p}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
-              <div className="field">
-                <label>Model / Deployment</label>
-                <input
-                  className="input"
-                  value={byok.model}
-                  onChange={(e) => setByok({ ...byok, model: e.target.value })}
-                  placeholder="gpt-4o-mini"
-                />
+
+              {error && <div className="alert-error">{error}</div>}
+
+              <div className="btn-row">
+                <button type="button" className="btn" onClick={() => setStage('exterior')}>
+                  <ArrowLeft size={14} /> Step Outside
+                </button>
+                <button type="button" className="btn btn-primary" onClick={handleProceedToByok}>
+                  Next: Choose LLM Key <ArrowRight size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 3: Wizard asks for BYOK ("Fine, as thou wishest, but specify thy LLM...") */}
+        {stage === 'hall_byok' && (
+          <div className="comic-stage">
+            <div className="comic-bubble wizard">
+              <img src="/assets/wizard-avatar.png" alt="scrapSeller Wizard" className="comic-avatar" />
+              <div>
+                <div className="comic-speaker">scrapSeller Wizard</div>
+                <p className="comic-quote">
+                  &ldquo;Fine — as thou wishest! Yet thou must specify thy LLM spirit and bring thine own key. Don&apos;t worry, I won&apos;t write them down.&rdquo;
+                </p>
               </div>
             </div>
 
-            {needsField('api_key') && (
-              <div className="field" style={{ marginBottom: 8 }}>
-                <label>API Key</label>
-                <input
-                  type="password"
-                  className="input"
-                  value={byok.api_key}
-                  onChange={(e) => setByok({ ...byok, api_key: e.target.value })}
-                  placeholder="sk-..."
-                />
-              </div>
-            )}
-
-            {needsField('endpoint') && (
-              <div className="grid-2" style={{ marginBottom: 8 }}>
-                <div className="field">
-                  <label>Azure Endpoint</label>
-                  <input
-                    className="input"
-                    value={byok.endpoint}
-                    onChange={(e) => setByok({ ...byok, endpoint: e.target.value })}
-                    placeholder="https://my-resource.openai.azure.com"
-                  />
-                </div>
-                <div className="field">
-                  <label>API Version</label>
-                  <input
-                    className="input"
-                    value={byok.api_version}
-                    onChange={(e) => setByok({ ...byok, api_version: e.target.value })}
-                  />
+            <div className="comic-bubble human">
+              <div className="comic-header">
+                <img src="/assets/techy-avatar.png" alt="Techy Developer" className="comic-avatar" />
+                <div>
+                  <div className="comic-speaker">Your LLM &amp; API Key (BYOK)</div>
+                  <p className="comic-quote" style={{ fontSize: 13, color: 'var(--muted)' }}>
+                    Choose your provider, model/deployment, and key. Credentials live only for this spell.
+                  </p>
                 </div>
               </div>
-            )}
 
-            {needsField('base_url') && (
-              <div className="field" style={{ marginBottom: 8 }}>
-                <label>Base URL (Optional)</label>
-                <input
-                  className="input"
-                  value={byok.base_url}
-                  onChange={(e) => setByok({ ...byok, base_url: e.target.value })}
-                  placeholder={byok.provider === 'ollama' ? 'http://localhost:11434/v1' : 'Default provider URL'}
-                />
+              <div className="grid-2">
+                <div className="field">
+                  <label>Provider</label>
+                  <select
+                    className="select"
+                    value={byok.provider}
+                    onChange={(e) => handleProviderChange(e.target.value as BYOKConfig['provider'])}
+                  >
+                    {(providers.length ? providers : [{ id: 'openai', label: 'OpenAI' } as ProviderMeta]).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Model / Deployment</label>
+                  <input
+                    className="input"
+                    value={byok.model}
+                    onChange={(e) => setByok({ ...byok, model: e.target.value })}
+                    placeholder="gpt-4o-mini"
+                  />
+                </div>
               </div>
-            )}
 
-            {needsField('aws_access_key_id') && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {needsField('api_key') && (
+                <div className="field">
+                  <label>API Key</label>
+                  <input
+                    type="password"
+                    className="input"
+                    value={byok.api_key}
+                    onChange={(e) => setByok({ ...byok, api_key: e.target.value })}
+                    placeholder="sk-..."
+                  />
+                </div>
+              )}
+
+              {needsField('endpoint') && (
+                <div className="grid-2">
+                  <div className="field">
+                    <label>Azure Endpoint</label>
+                    <input
+                      className="input"
+                      value={byok.endpoint}
+                      onChange={(e) => setByok({ ...byok, endpoint: e.target.value })}
+                      placeholder="https://my-resource.openai.azure.com"
+                    />
+                  </div>
+                  <div className="field">
+                    <label>API Version</label>
+                    <input
+                      className="input"
+                      value={byok.api_version}
+                      onChange={(e) => setByok({ ...byok, api_version: e.target.value })}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {needsField('base_url') && (
+                <div className="field">
+                  <label>Base URL (Optional)</label>
+                  <input
+                    className="input"
+                    value={byok.base_url}
+                    onChange={(e) => setByok({ ...byok, base_url: e.target.value })}
+                    placeholder={byok.provider === 'ollama' ? 'http://localhost:11434/v1' : 'Default provider URL'}
+                  />
+                </div>
+              )}
+
+              {needsField('aws_access_key_id') && (
                 <div className="grid-2">
                   <div className="field">
                     <label>AWS Access Key ID</label>
@@ -449,8 +497,6 @@ export default function App() {
                       onChange={(e) => setByok({ ...byok, aws_secret_access_key: e.target.value })}
                     />
                   </div>
-                </div>
-                <div className="grid-2">
                   <div className="field">
                     <label>AWS Region</label>
                     <input
@@ -469,185 +515,191 @@ export default function App() {
                     />
                   </div>
                 </div>
+              )}
+
+              {error && <div className="alert-error">{error}</div>}
+
+              <div className="btn-row">
+                <button type="button" className="btn" onClick={() => setStage('hall_request')}>
+                  <ArrowLeft size={14} /> Edit Request
+                </button>
+                <button type="button" className="btn btn-amber" onClick={handleCastSpell} disabled={submitting}>
+                  {submitting ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
+                  Gaze Into Orb &amp; Extract
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 4: Wizard gazes into Scrying Orb — Clean, simple progress bar & ETA (no comic framing) */}
+        {stage === 'casting' && job && (
+          <div className="orb-progress-panel" aria-live="polite">
+            <div className="progress-meta">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600 }}>
+                {isRunning && <Loader2 size={15} color="#38bdf8" className="spin" />}
+                {job.current_stage}
+              </span>
+              <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{job.progress_pct}%</span>
+            </div>
+
+            <div className="progress-track">
+              <div
+                className={`progress-fill ${
+                  job.status === 'completed'
+                    ? 'done'
+                    : job.status === 'failed'
+                      ? 'error'
+                      : 'active'
+                }`}
+                style={{ width: `${Math.max(4, job.progress_pct)}%` }}
+              />
+            </div>
+
+            <div className="progress-meta" style={{ color: 'var(--muted)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Clock size={12} />
+                {estTotal != null ? `Est. total: ~${estTotal}s` : 'Calculating estimated time...'}
+              </span>
+              <span>
+                {isRunning
+                  ? `Elapsed: ${liveElapsed}s${remainingEst != null ? ` · ~${remainingEst}s remaining` : ''}`
+                  : `Elapsed: ${job.elapsed_seconds.toFixed(1)}s`}
+              </span>
+            </div>
+
+            <div className="steps-list">
+              {job.steps.map((s, idx) => (
+                <div key={`${s.stage}-${idx}`} className="step-item">
+                  {s.status === 'error' ? (
+                    <span style={{ color: 'var(--danger)' }}>✕</span>
+                  ) : (
+                    <CheckCircle2 size={14} color="#22c55e" />
+                  )}
+                  <span style={{ color: 'var(--accent)', fontWeight: 600, minWidth: 92 }}>{s.stage}</span>
+                  <span>{s.message}</span>
+                </div>
+              ))}
+            </div>
+
+            {job.status === 'failed' && (
+              <div className="btn-row">
+                <button type="button" className="btn" onClick={() => setStage('hall_byok')}>
+                  <RotateCcw size={14} /> Adjust Key / Retry
+                </button>
               </div>
             )}
           </div>
+        )}
 
-          {error && <div className="alert alert-error">{error}</div>}
-
-          <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleExtract}
-              disabled={submitting || isRunning || !modulePrompt.trim()}
-            >
-              {submitting || isRunning ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
-              {isRunning ? 'Forging Module...' : 'Extract Module'}
-            </button>
-          </div>
-        </section>
-
-        {/* RIGHT: Live 3D Output Explorer + Progress + On-the-Fly Suggestions */}
-        <section className="panel">
-          {!job && (
-            <div className="idle-3d-showcase">
-              <img src="/assets/module-core.png" alt="3D Module Core" className="idle-cube-float" />
-              <h3 style={{ margin: 0, fontSize: 18 }}>Awaiting Extraction Blueprint</h3>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
-                Watch the 3D Forge above react live as the agent scans your source repository, calculates step-1 time estimates, synthesizes an isolated module + tailored README, and recommends other modules on the fly.
-              </p>
-            </div>
-          )}
-
-          {job && (
-            <>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        {/* STAGE 5: Complete — "Here is thy wish" + Download/Export + On-the-Fly Suggestions */}
+        {stage === 'complete' && job?.result && (
+          <div className="gallery-reveal">
+            <div className="comic-bubble wizard" style={{ maxWidth: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <img src="/assets/wizard-avatar.png" alt="scrapSeller Wizard" className="comic-avatar" />
                 <div>
-                  <h2 className="section-title" style={{ marginBottom: 2 }}>
-                    Forge Run · {job.job_id}
-                  </h2>
-                  <div style={{ fontSize: 13, color: 'var(--muted)' }}>
-                    Status: <strong style={{ color: 'var(--text)' }}>{job.status}</strong>
-                    {job.result?.target_adapted && ' · Adapted for target repository'}
-                  </div>
+                  <div className="comic-speaker">scrapSeller Wizard</div>
+                  <p className="comic-quote">
+                    &ldquo;Here is thy wish: <strong>{job.result.module_name}</strong>! {job.result.summary}&rdquo;
+                  </p>
+                </div>
+              </div>
+
+              <div className="btn-row">
+                <button type="button" className="btn" onClick={() => setStage('hall_request')}>
+                  <RotateCcw size={14} /> New Request
+                </button>
+                <a className="btn btn-success" href={getDownloadUrl(job.job_id)} download>
+                  <Download size={15} /> Export / Download .zip
+                </a>
+              </div>
+            </div>
+
+            <div className="gallery-panel">
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                Source files used: {job.result.source_files_used.join(', ')}
+                {job.result.target_adapted && ' · Adapted for your target repository'}
+              </div>
+
+              <div className="explorer">
+                <div className="file-tree">
+                  {allPreviewFiles.map((f) => (
+                    <button
+                      key={f.path}
+                      type="button"
+                      className={`file-item ${activeFileObj?.path === f.path ? 'active' : ''}`}
+                      onClick={() => setSelectedFile(f.path)}
+                    >
+                      {f.path === 'README.md' ? <FileText size={14} /> : <FileCode2 size={14} />}
+                      <span>{f.path}</span>
+                    </button>
+                  ))}
                 </div>
 
-                {job.download_ready && job.result && (
-                  <div className="btn-row">
-                    <a className="btn btn-success" href={getDownloadUrl(job.job_id)} download>
-                      <Download size={14} /> Download .zip
-                    </a>
+                {activeFileObj && (
+                  <div className="code-viewer">
+                    <div className="code-header">
+                      <span>{activeFileObj.path}</span>
+                      <button type="button" className="chip" onClick={handleCopyCode}>
+                        <Copy size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                        {copied ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="code-pre">{activeFileObj.content}</pre>
                   </div>
                 )}
               </div>
 
-              <div className="progress-card" aria-live="polite">
-                <div className="progress-meta">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
-                    {isRunning && <Loader2 size={14} color="#38bdf8" className="spin" />}
-                    {job.current_stage}
-                  </span>
-                  <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{job.progress_pct}%</span>
-                </div>
-
-                <div className="progress-track">
+              {job.result.suggested_modules.length > 0 && (
+                <div>
                   <div
-                    className={`progress-fill ${
-                      job.status === 'completed'
-                        ? 'done'
-                        : job.status === 'failed'
-                          ? 'error'
-                          : 'active'
-                    }`}
-                    style={{ width: `${Math.max(4, job.progress_pct)}%` }}
-                  />
-                </div>
-
-                <div className="progress-meta" style={{ color: 'var(--muted)' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <Clock size={12} />
-                    {estTotal != null ? `Est. total: ~${estTotal}s` : 'Estimating duration...'}
-                  </span>
-                  <span>
-                    {isRunning
-                      ? `Elapsed: ${liveElapsed}s${remainingEst != null ? ` · ~${remainingEst}s remaining` : ''}`
-                      : `Elapsed: ${job.elapsed_seconds.toFixed(1)}s`}
-                  </span>
-                </div>
-              </div>
-
-              <div className="steps-list">
-                {job.steps.map((s, idx) => (
-                  <div key={`${s.stage}-${idx}`} className="step-item">
-                    {s.status === 'error' ? (
-                      <span style={{ color: 'var(--danger)' }}>✕</span>
-                    ) : (
-                      <CheckCircle2 size={15} color="#22c55e" />
-                    )}
-                    <span style={{ color: 'var(--accent)', fontWeight: 600, minWidth: 96 }}>{s.stage}</span>
-                    <span>{s.message}</span>
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.07em',
+                      color: 'var(--amber)',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <Compass size={14} />
+                    {job.result.suggestion_mode === 'target_fit'
+                      ? 'Wizard also spotted modules that fit thy target repo:'
+                      : 'You can also scrape these modules from the source repo:'}
                   </div>
-                ))}
-              </div>
-
-              {job.result && (
-                <>
-                  <TiltCard3D maxTilt={3}>
-                    <div className="alert" style={{ borderColor: 'var(--border-glow)' }}>
-                      <strong>{job.result.module_name}</strong> — {job.result.summary}
-                      <div style={{ marginTop: 6, color: 'var(--muted)' }}>
-                        Source files traced: {job.result.source_files_used.join(', ')}
-                      </div>
-                    </div>
-                  </TiltCard3D>
-
-                  <div className="explorer">
-                    <div className="file-tree">
-                      {allPreviewFiles.map((f) => (
-                        <button
-                          key={f.path}
-                          type="button"
-                          className={`file-item ${activeFileObj?.path === f.path ? 'active' : ''}`}
-                          onClick={() => setSelectedFile(f.path)}
-                        >
-                          {f.path === 'README.md' ? <FileText size={14} /> : <FileCode2 size={14} />}
-                          <span>{f.path}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    {activeFileObj && (
-                      <div className="code-viewer">
-                        <div className="code-header">
-                          <span>{activeFileObj.path}</span>
-                          <button type="button" className="chip" onClick={handleCopyCode}>
-                            <Copy size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-                            {copied ? 'Copied' : 'Copy'}
+                  <div className="suggestions-grid">
+                    {job.result.suggested_modules.map((m) => (
+                      <TiltCard3D key={m.name} maxTilt={6} className="suggestion-card-3d">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <strong style={{ fontSize: 13 }}>{m.name}</strong>
+                          <button
+                            type="button"
+                            className="chip"
+                            onClick={() => {
+                              setModulePrompt(m.recommended_prompt || `Extract the ${m.name} module`);
+                              setStage('hall_request');
+                            }}
+                          >
+                            Scrape This
                           </button>
                         </div>
-                        <pre className="code-pre">{activeFileObj.content}</pre>
-                      </div>
-                    )}
+                        <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>{m.description}</p>
+                        {m.reason && <div style={{ fontSize: 11, color: 'var(--accent)' }}>{m.reason}</div>}
+                        {m.files.length > 0 && (
+                          <div style={{ fontSize: 11, color: 'var(--muted)' }}>Files: {m.files.join(', ')}</div>
+                        )}
+                      </TiltCard3D>
+                    ))}
                   </div>
-
-                  {job.result.suggested_modules.length > 0 && (
-                    <div>
-                      <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Compass size={13} />
-                        {job.result.suggestion_mode === 'target_fit'
-                          ? 'Recommended Modules for Your Target Repo'
-                          : 'You Can Also Scrape These Modules'}
-                      </h2>
-                      <div className="suggestions-grid">
-                        {job.result.suggested_modules.map((m) => (
-                          <TiltCard3D key={m.name} maxTilt={6} className="suggestion-card-3d">
-                            <div className="suggestion-head">
-                              <img src="/assets/module-core.png" alt="" className="suggestion-thumb" />
-                              <strong style={{ fontSize: 13, flex: 1 }}>{m.name}</strong>
-                              <button
-                                type="button"
-                                className="chip"
-                                onClick={() => setModulePrompt(m.recommended_prompt || `Extract the ${m.name} module`)}
-                              >
-                                Scrape This
-                              </button>
-                            </div>
-                            <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>{m.description}</p>
-                            {m.reason && <div style={{ fontSize: 11, color: 'var(--accent)' }}>{m.reason}</div>}
-                            {m.files.length > 0 && (
-                              <div style={{ fontSize: 11, color: 'var(--muted)' }}>Files: {m.files.join(', ')}</div>
-                            )}
-                          </TiltCard3D>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
+                </div>
               )}
-            </>
-          )}
-        </section>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
